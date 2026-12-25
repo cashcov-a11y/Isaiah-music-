@@ -25,6 +25,14 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" className={`${fraunces.variable} ${outfit.variable} h-full antialiased`}>
+      <head>
+        <meta property="og:title" content="Isaiah Music" />
+        <meta property="og:image" content="/og.jpg" />
+        <meta property="og:image:type" content="image/jpeg" />
+        <meta property="og:image:width" content="1200" />
+        <meta property="og:image:height" content="630" />
+        <meta name="twitter:card" content="summary_large_image" />
+      </head>
       <body className="min-h-full flex flex-col">
         <Suspense fallback={<div className="shell" style={{ padding: "28px 0" }}>Loading the catalog…</div>}>
           <SiteFrame>{children}</SiteFrame>

@@ -39,16 +39,16 @@ function safeEqual(left: string, right: string): boolean {
   return timingSafeEqual(a, b);
 }
 
-function expectedPasscode(): string {
-  const fromEnv = process.env.ADMIN_PASSWORD?.trim() ?? "";
+function expectedPasscode(kind: "admin" | "author"): string {
+  const fromEnv = (kind === "admin" ? process.env.ADMIN_PASSWORD : process.env.AUTHOR_PASSCODE)?.trim() ?? "";
   if (fromEnv !== "") return fromEnv;
-  // Published hosts set CURSOR_APP_ID. This fallback is only for local runs, where the secret is unset.
-  if ((process.env.CURSOR_APP_ID?.trim() ?? "") === "") return "local-studio";
+  // Published hosts set CURSOR_APP_ID. These fallbacks are only for local runs, where the secrets are unset.
+  if ((process.env.CURSOR_APP_ID?.trim() ?? "") === "") return kind === "admin" ? "local-studio" : "local-author";
   return "";
 }
 
-export function passcodeMatches(value: string): boolean {
-  const expected = expectedPasscode();
+export function passcodeMatches(value: string, kind: "admin" | "author" = "admin"): boolean {
+  const expected = expectedPasscode(kind);
   if (expected === "") return false;
   return safeEqual(value, expected);
 }
