@@ -1,6 +1,5 @@
 import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import { cookies } from "next/headers";
-import { STUDIO_PASSCODE } from "../../studio-secret";
 import { sql } from "./db";
 
 export const STUDIO_COOKIE = "studio_session";
@@ -40,8 +39,18 @@ function safeEqual(left: string, right: string): boolean {
   return timingSafeEqual(a, b);
 }
 
+function expectedPasscode(): string {
+  const fromEnv = process.env.ADMIN_PASSWORD?.trim() ?? "";
+  if (fromEnv !== "") return fromEnv;
+  // Published hosts set CURSOR_APP_ID. This fallback is only for local runs, where the secret is unset.
+  if ((process.env.CURSOR_APP_ID?.trim() ?? "") === "") return "local-studio";
+  return "";
+}
+
 export function passcodeMatches(value: string): boolean {
-  return safeEqual(value, STUDIO_PASSCODE);
+  const expected = expectedPasscode();
+  if (expected === "") return false;
+  return safeEqual(value, expected);
 }
 
 export async function cookieIsValid(value: string | undefined): Promise<boolean> {
