@@ -1,13 +1,13 @@
 import { requestUnlocked, sameSiteWrite } from "./studio-gate";
 
-export function requireAdmin(request: Request): true | Response {
-  if (!requestUnlocked(request)) {
+export async function requireAdmin(request: Request): Promise<true | Response> {
+  if (!(await requestUnlocked(request))) {
     return Response.json({ error: "Enter the studio passcode first." }, { status: 401 });
   }
   return true;
 }
 
-export function requireAdminWrite(request: Request): true | Response {
+export async function requireAdminWrite(request: Request): Promise<true | Response> {
   if (!sameSiteWrite(request)) {
     return Response.json({ error: "That request was refused." }, { status: 403 });
   }

@@ -8,6 +8,6 @@ export async function POST(request: Request) {
   const passcode = typeof body?.passcode === "string" ? body.passcode.trim() : "";
   if (!passcodeMatches(passcode)) return privateJson({ error: "That passcode did not match." }, 401);
   const response = privateJson({ ok: true });
-  response.headers.append("set-cookie", sessionCookie(request));
+  response.headers.append("set-cookie", await sessionCookie(request));
   return response;
 }

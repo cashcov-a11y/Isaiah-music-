@@ -1,13 +1,36 @@
-import { createHmac, timingSafeEqual } from "node:crypto";
+import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import { cookies } from "next/headers";
-import { STUDIO_COOKIE_SECRET, STUDIO_PASSCODE } from "../../studio-secret";
+import { STUDIO_PASSCODE } from "../../studio-secret";
+import { sql } from "./db";
 
 export const STUDIO_COOKIE = "studio_session";
 
 const attempts = globalThis as unknown as { studioAttempts?: Map<string, { count: number; resetAt: number }> };
+const secretCache = globalThis as unknown as { studioCookieSecret?: Promise<string> };
 
-function sessionToken(): string {
-  return createHmac("sha256", STUDIO_COOKIE_SECRET).update("studio-open").digest("hex");
+async function cookieSecret(): Promise<string> {
+  secretCache.studioCookieSecret ??= loadCookieSecret().catch((error: unknown) => {
+    secretCache.studioCookieSecret = undefined;
+    throw error;
+  });
+  return secretCache.studioCookieSecret;
+}
+
+async function loadCookieSecret(): Promise<string> {
+  const existing = await sql<{ value: string }>("select value from studio_secrets where name = $1", ["cookie"]);
+  if (existing[0]?.value) return existing[0].value;
+  const created = randomBytes(32).toString("hex");
+  await sql(
+    "insert into studio_secrets (name, value) values ($1, $2) on conflict (name) do nothing",
+    ["cookie", created],
+  );
+  const stored = await sql<{ value: string }>("select value from studio_secrets where name = $1", ["cookie"]);
+  if (!stored[0]?.value) throw new Error("Studio session secret was not stored");
+  return stored[0].value;
+}
+
+async function sessionToken(): Promise<string> {
+  return createHmac("sha256", await cookieSecret()).update("studio-open").digest("hex");
 }
 
 function safeEqual(left: string, right: string): boolean {
@@ -21,8 +44,8 @@ export function passcodeMatches(value: string): boolean {
   return safeEqual(value, STUDIO_PASSCODE);
 }
 
-export function cookieIsValid(value: string | undefined): boolean {
-  return typeof value === "string" && safeEqual(value, sessionToken());
+export async function cookieIsValid(value: string | undefined): Promise<boolean> {
+  return typeof value === "string" && safeEqual(value, await sessionToken());
 }
 
 export function readCookie(request: Request): string | undefined {
@@ -39,7 +62,7 @@ export async function studioUnlocked(): Promise<boolean> {
   return cookieIsValid(jar.get(STUDIO_COOKIE)?.value);
 }
 
-export function requestUnlocked(request: Request): boolean {
+export async function requestUnlocked(request: Request): Promise<boolean> {
   return cookieIsValid(readCookie(request));
 }
 
@@ -51,9 +74,9 @@ export function sameSiteWrite(request: Request): boolean {
   return origin !== null && origin !== "null" && origin !== "";
 }
 
-export function sessionCookie(request: Request): string {
+export async function sessionCookie(request: Request): Promise<string> {
   const secure = new URL(request.url).protocol === "https:" ? "; Secure" : "";
-  return `${STUDIO_COOKIE}=${sessionToken()}; Path=/; HttpOnly; SameSite=Lax; Max-Age=604800${secure}`;
+  return `${STUDIO_COOKIE}=${await sessionToken()}; Path=/; HttpOnly; SameSite=Lax; Max-Age=604800${secure}`;
 }
 
 export function clearCookie(request: Request): string {
