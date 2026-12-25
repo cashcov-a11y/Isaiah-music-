@@ -7,7 +7,7 @@ export async function GET(request: Request, context: RouteContext<"/api/tracks/[
   const media = await getTrackMedia(id, "cover");
   if (!media) return new Response("Not found", { status: 404 });
   if (!media.published) {
-    if (!requestUnlocked(request)) return new Response("Not found", { status: 404 });
+    if (!(await requestUnlocked(request))) return new Response("Not found", { status: 404 });
   }
   return mediaResponse(request, media.mime, media.bytes, "cover");
 }
