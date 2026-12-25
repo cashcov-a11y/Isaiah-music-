@@ -5,16 +5,13 @@ import { useState } from "react";
 import type { Profile, Show, Track, UpdatePost } from "@/lib/types";
 
 type StudioProps = {
-  adminName: string;
-  simulated: boolean;
-  preview: boolean;
   profile: Profile;
   tracks: Track[];
   updates: UpdatePost[];
   shows: Show[];
 };
 
-export function StudioApp({ adminName, simulated, preview, profile, tracks, updates, shows }: StudioProps) {
+export function StudioApp({ profile, tracks, updates, shows }: StudioProps) {
   const router = useRouter();
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
@@ -45,11 +42,17 @@ export function StudioApp({ adminName, simulated, preview, profile, tracks, upda
       <div className="stack">
         <div>
           <h1 className="display page-title">Studio</h1>
-          <p className="muted">Signed in as {adminName}. Post songs, notes, and dates for the public site.</p>
-          {simulated ? (
-            <p className="notice">This local preview uses a simulated admin viewer. It is not a real sign-in.</p>
-          ) : null}
-          {preview ? <p className="notice">Preview cannot change the live catalog.</p> : null}
+          <p className="muted">Post songs, notes, and dates for the site.</p>
+          <button
+            className="btn secondary"
+            type="button"
+            onClick={async () => {
+              await fetch("/api/studio/lock", { method: "POST" });
+              router.refresh();
+            }}
+          >
+            Lock studio
+          </button>
           {message ? <p className="notice">{message}</p> : null}
           {error ? <p className="error">{error}</p> : null}
         </div>
