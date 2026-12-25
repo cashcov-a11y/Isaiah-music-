@@ -1,7 +1,9 @@
 import { Suspense } from "react";
 import { StudioApp } from "@/components/studio-app";
-import { readAdminAccess } from "@/lib/admin";
+import { StudioGateForm } from "@/components/studio-gate-form";
 import { getProfile, listShows, listTracks, listUpdates } from "@/lib/catalog";
+import { studioUnlocked } from "@/lib/studio-gate";
+import { connection } from "next/server";
 
 export default function StudioPage() {
   return (
@@ -12,20 +14,8 @@ export default function StudioPage() {
 }
 
 async function StudioContent() {
-  const access = await readAdminAccess();
-  if (!access.ok) {
-    return (
-      <main className="shell section">
-        <div className="kicker">Studio</div>
-        <h1 className="display page-title">Admin only</h1>
-        <p className="lede">
-          {access.reason === "signed-out"
-            ? "The studio opens for the signed-in site admin. Listeners can use Music, Updates, and Shows."
-            : "This account can listen. Posting music and sending updates is limited to the admin."}
-        </p>
-      </main>
-    );
-  }
+  await connection();
+  if (!(await studioUnlocked())) return <StudioGateForm />;
 
   const [profile, tracks, updates, shows] = await Promise.all([
     getProfile(),
@@ -34,15 +24,5 @@ async function StudioContent() {
     listShows(true),
   ]);
 
-  return (
-    <StudioApp
-      adminName={access.name}
-      simulated={access.simulated}
-      preview={access.preview}
-      profile={profile}
-      tracks={tracks}
-      updates={updates}
-      shows={shows}
-    />
-  );
+  return <StudioApp profile={profile} tracks={tracks} updates={updates} shows={shows} />;
 }
